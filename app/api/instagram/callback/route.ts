@@ -5,7 +5,7 @@ import {
   sessionCookieMaxAge,
 } from "@/lib/instagram-session";
 
-const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v25.0";
+const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v27.0";
 const REDIRECT_URI = "https://solanki-ai-growth.vercel.app/api/instagram/callback";
 
 function safePage(html: string, status = 200) {
@@ -27,117 +27,116 @@ function safePage(html: string, status = 200) {
   return response;
 }
 
+function oauthErrorPage(message: string, status = 400) {
+  return safePage(
+    `<h1>Instagram connection failed</h1><p>${message}</p><p>Return to Solanki AI Growth and try again. If the problem continues, check the Instagram Login settings in Meta for Developers.</p>`,
+    status,
+  );
+}
+
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const returnedState = url.searchParams.get("state");
   const expectedState = (await cookies()).get("ig_oauth_state")?.value;
 
-  if (url.searchParams.get("error")) {
-    return safePage(
-      "<h1>Instagram connection cancelled</h1><p>You did not grant access. You can close this tab and try again.</p>",
-    );
+  if (url.searchParams.has("error")) {
+    return oauthErrorPage("You cancelled Instagram authorization or did not grant access.");
   }
 
   if (!code || !returnedState || !expectedState || returnedState !== expectedState) {
-    return safePage(
-      "<h1>Connection could not be verified</h1><p>Please return to the dashboard and try connecting again.</p>",
-      400,
-    );
+    return oauthErrorPage("The authorization response could not be verified. Please start again from the dashboard.", 400);
   }
 
-  const appId = process.env.META_APP_ID;
-  const appSecret = process.env.META_APP_SECRET;
+  const appId = process.env.INSTAGRAM_APP_ID;
+  const appSecret = process.env.INSTAGRAM_APP_SECRET;
   const sessionSecret = process.env.META_SESSION_SECRET;
   if (!appId || !appSecret || !sessionSecret || sessionSecret.length < 32) {
-    return safePage(
-      "<h1>Setup incomplete</h1><p>The app owner must configure Meta credentials, a 32-character session secret, and the database in Vercel.</p>",
-      503,
-    );
+    return oauthErrorPage("Setup is incomplete. The app owner must configure Instagram App ID, Instagram App Secret, session secret, and database in Vercel.", 503);
   }
 
   try {
-    const tokenUrl = new URL(
-      `https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`,
-    );
-    tokenUrl.searchParams.set("client_id", appId);
-    tokenUrl.searchParams.set("client_secret", appSecret);
-    tokenUrl.searchParams.set("redirect_uri", REDIRECT_URI);
-    tokenUrl.searchParams.set("code", code);
+    // Exchange the one-time authorization code for a short-lived Instagram token.
+    const form = new FormData();
+    form.set("client_id", appId);
+    form.set("client_secret", appSecret);
+    form.set("grant_type", "authorization_code");
+    form.set("redirect_uri", REDIRECT_URI);
+    form.set("code", code);
 
-    const tokenResponse = await fetch(tokenUrl, { cache: "no-store" });
+    const tokenResponse = await fetch("https://api.instagram.com/oauth/access_token", {
+      method: "POST",
+      body: form,
+      cache: "no-store",
+    });
     const tokenData = await tokenResponse.json();
-    if (!tokenResponse.ok || typeof tokenData.access_token !== "string") {
-      return safePage(
-        "<h1>Meta token exchange failed</h1><p>Check the Meta App ID, App Secret, redirect URI, and requested permissions.</p>",
-        400,
-      );
+    const shortLivedToken =
+      typeof tokenData.access_token === "string"
+        ? tokenData.access_token
+        : typeof tokenData.data?.[0]?.access_token === "string"
+          ? tokenData.data[0].access_token
+          : null;
+
+    if (!tokenResponse.ok || !shortLivedToken) {
+      console.error("Instagram short-lived token exchange failed", {
+        status: tokenResponse.status,
+        errorType: tokenData.error_type,
+        errorCode: tokenData.code,
+      });
+      return oauthErrorPage("Meta could not exchange the authorization code. Check the Instagram App ID, App Secret, and exact OAuth redirect URI.");
     }
 
-    const longUrl = new URL(
-      `https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`,
-    );
-    longUrl.searchParams.set("grant_type", "fb_exchange_token");
-    longUrl.searchParams.set("client_id", appId);
+    // Exchange for a long-lived token. This request must remain server-side.
+    const longUrl = new URL("https://graph.instagram.com/access_token");
+    longUrl.searchParams.set("grant_type", "ig_exchange_token");
     longUrl.searchParams.set("client_secret", appSecret);
-    longUrl.searchParams.set("fb_exchange_token", tokenData.access_token);
+    longUrl.searchParams.set("access_token", shortLivedToken);
 
     const longResponse = await fetch(longUrl, { cache: "no-store" });
     const longData = await longResponse.json();
-    if (!longResponse.ok || typeof longData.access_token !== "string" || typeof longData.expires_in !== "number" || longData.expires_in <= 0) {
-      // Do not silently persist a short-lived token as a fallback.
-      return safePage(
-        "<h1>Long-lived token exchange failed</h1><p>No session was created. Please retry the connection and check the Meta app configuration.</p>",
-        400,
-      );
+    if (
+      !longResponse.ok ||
+      typeof longData.access_token !== "string" ||
+      typeof longData.expires_in !== "number" ||
+      longData.expires_in <= 0
+    ) {
+      console.error("Instagram long-lived token exchange failed", {
+        status: longResponse.status,
+        errorType: longData.error_type,
+        errorCode: longData.code,
+      });
+      return oauthErrorPage("Instagram did not issue a valid long-lived token. No session was created. Please retry after checking the Meta app configuration.");
     }
 
-    const pagesUrl = new URL(
-      `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts`,
-    );
-    pagesUrl.searchParams.set(
-      "fields",
-      "id,name,access_token,instagram_business_account{id,username}",
-    );
-    pagesUrl.searchParams.set("access_token", longData.access_token);
+    // Read the professional account identity directly; no Facebook Page is needed.
+    const profileUrl = new URL(`https://graph.instagram.com/${GRAPH_VERSION}/me`);
+    profileUrl.searchParams.set("fields", "user_id,username");
+    profileUrl.searchParams.set("access_token", longData.access_token);
+    const profileResponse = await fetch(profileUrl, { cache: "no-store" });
+    const profileData = await profileResponse.json();
+    const profile = Array.isArray(profileData.data) ? profileData.data[0] : profileData;
 
-    const pagesResponse = await fetch(pagesUrl, { cache: "no-store" });
-    const pagesData = await pagesResponse.json();
-    if (!pagesResponse.ok || !Array.isArray(pagesData.data)) {
-      return safePage(
-        "<h1>Could not read Facebook Pages</h1><p>Confirm pages_show_list and pages_read_engagement access, and that the Facebook profile manages the linked Page.</p>",
-        400,
-      );
+    if (
+      !profileResponse.ok ||
+      typeof profile?.user_id !== "string" && typeof profile?.id !== "string" ||
+      typeof profile?.username !== "string"
+    ) {
+      console.error("Instagram profile lookup failed", {
+        status: profileResponse.status,
+        errorType: profileData.error_type,
+        errorCode: profileData.code,
+      });
+      return oauthErrorPage("Instagram authorized the app, but the professional account profile could not be read. Confirm instagram_business_basic is enabled.");
     }
 
-    const connected = pagesData.data.filter(
-      (page: any) =>
-        page.instagram_business_account?.id && page.access_token,
-    );
-
-    if (connected.length !== 1) {
-      return safePage(
-        connected.length === 0
-          ? "<h1>No linked Instagram professional account found</h1><p>Link your Instagram Creator or Business account to a Facebook Page managed by this Facebook profile.</p>"
-          : "<h1>More than one Instagram account found</h1><p>For safety, no account was selected. An account picker is required before connecting multiple accounts.</p>",
-        400,
-      );
-    }
-
-    const page = connected[0];
+    const instagramUserId = String(profile.user_id ?? profile.id);
     const tokenExpiresAt = new Date(Date.now() + longData.expires_in * 1000);
 
     const sessionId = await createInstagramSession(
       {
-        pageId: String(page.id),
-        pageName: String(page.name),
-        pageAccessToken: String(page.access_token),
-        userAccessToken: String(longData.access_token),
-        instagramUserId: String(page.instagram_business_account.id),
-        instagramUsername:
-          typeof page.instagram_business_account.username === "string"
-            ? page.instagram_business_account.username
-            : null,
+        instagramUserId,
+        instagramUsername: profile.username,
+        instagramAccessToken: longData.access_token,
         connectedAt: new Date().toISOString(),
       },
       tokenExpiresAt,
@@ -161,10 +160,8 @@ export async function GET(request: NextRequest) {
       maxAge: 0,
     });
     return response;
-  } catch {
-    return safePage(
-      "<h1>Connection error</h1><p>Something went wrong while completing Meta authorization. Please try again later.</p>",
-      500,
-    );
+  } catch (error) {
+    console.error("Instagram OAuth callback failed", error);
+    return oauthErrorPage("Something went wrong while completing Instagram authorization. Please try again later.", 500);
   }
 }
