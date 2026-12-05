@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 type ConnectedAccount = {
-  pageName: string;
-  instagramUsername: string | null;
+  instagramUsername: string;
   connectedAt: string;
 };
 
@@ -64,7 +63,7 @@ export default function InstagramConnection() {
     return (
       <div>
         <p>
-          Connected to <strong>{state.account.instagramUsername ? `@${state.account.instagramUsername}` : state.account.pageName}</strong>
+          Connected to <strong>@{state.account.instagramUsername}</strong>
         </p>
         <button
           type="button"
@@ -103,7 +102,7 @@ export default function InstagramConnection() {
           fontWeight: 700,
         }}
       >
-        Continue with Facebook
+        Continue with Instagram
       </a>
     </div>
   );
