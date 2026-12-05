@@ -1,4 +1,5 @@
 import InstagramConnection from "@/components/instagram-connection";
+import GrowthStudio from "@/components/growth-studio";
 
 const features = [
   { title: "Content Studio", description: "Plan original Reels, hooks, scripts, captions, and relevant hashtags." },
@@ -20,6 +21,7 @@ export default function Home() {
         <p>Connect or disconnect the Instagram professional account you manage through Meta.</p>
         <InstagramConnection />
       </section>
+      <GrowthStudio />
       <section className="grid">
         {features.map((feature) => (
           <article className="card" key={feature.title}>
