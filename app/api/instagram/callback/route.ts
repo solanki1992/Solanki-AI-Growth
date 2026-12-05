@@ -6,7 +6,6 @@ import {
 } from "@/lib/instagram-session";
 
 const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v27.0";
-const REDIRECT_URI = "https://solanki-ai-growth.vercel.app/api/instagram/callback";
 
 function safePage(html: string, status = 200) {
   const response = new NextResponse(html, {
@@ -66,6 +65,8 @@ export async function GET(request: NextRequest) {
     tokenUrl.searchParams.set("client_id", appId);
     tokenUrl.searchParams.set("client_secret", appSecret);
     tokenUrl.searchParams.set("code", code);
+    // The token exchange must use the exact redirect URI used at authorization.
+    tokenUrl.searchParams.set("redirect_uri", new URL("/api/instagram/callback", request.url).toString());
 
     const tokenResponse = await fetch(tokenUrl, { cache: "no-store" });
     const tokenData = await tokenResponse.json();
