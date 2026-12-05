@@ -145,7 +145,7 @@ export async function GET(request: NextRequest) {
     const response = NextResponse.redirect(new URL("/", request.url));
     response.headers.set("cache-control", "no-store");
     response.headers.set("referrer-policy", "no-referrer");
-    response.cookies.set("ig_session", sessionId, {
+    response.cookies.set("ig_session_v2", sessionId, {
       httpOnly: true,
       secure: true,
       sameSite: "lax",
