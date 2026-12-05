@@ -9,11 +9,11 @@ export async function POST(request: NextRequest) {
   }
 
   const cookieStore = await cookies();
-  const sessionId = cookieStore.get("ig_session_v2")?.value;
+  const sessionId = cookieStore.get("ig_session")?.value;
 
   try {
-    // Remove the local encrypted token/session. Users can also revoke app access
-    // from Instagram's Apps and Websites settings at any time.
+    // Unified Login uses a Business Integration System User Access Token.
+    // Disconnect locally; users can revoke the business integration in Meta Business settings.
     await deleteInstagramSession(sessionId);
   } catch {
     return NextResponse.json(
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     { disconnected: true },
     { headers: { "cache-control": "no-store" } },
   );
-  response.cookies.set("ig_session_v2", "", {
+  response.cookies.set("ig_session", "", {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
