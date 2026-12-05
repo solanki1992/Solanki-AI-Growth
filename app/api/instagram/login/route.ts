@@ -1,9 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 
-const REDIRECT_URI = "https://solanki-ai-growth.vercel.app/api/instagram/callback";
-
-export async function GET() {
+export async function GET(request: Request) {
   const appId = process.env.META_APP_ID;
   const configId = process.env.META_CONFIG_ID;
 
@@ -18,7 +16,10 @@ export async function GET() {
   const url = new URL("https://www.facebook.com/dialog/oauth");
   url.searchParams.set("client_id", appId);
   url.searchParams.set("config_id", configId);
-  url.searchParams.set("redirect_uri", REDIRECT_URI);
+  // Keep the OAuth state cookie and callback on the same host. This supports
+  // Vercel Preview deployments as well as the production domain.
+  const redirectUri = new URL("/api/instagram/callback", request.url).toString();
+  url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("display", "popup");
   url.searchParams.set("prompt", "login");
