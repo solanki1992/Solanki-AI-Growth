@@ -25,16 +25,16 @@ export default function PrivacyPolicy() {
         <p>Information is used only to provide the app's features, such as planning content, viewing available Instagram insights, and preparing or managing content through Meta's official APIs where enabled. The app is not designed to sell personal information or use it for third-party advertising.</p>
 
         <h2>4. Storage and security</h2>
-        <p>Meta App credentials and the session-encryption secret are stored as protected server-side environment variables. Instagram Page and user access tokens are encrypted with AES-256-GCM and stored in the app's server-side Postgres database. The browser receives only a random opaque session cookie; it does not contain an access token. The cookie is HttpOnly, Secure, and SameSite=Lax. The database stores a hash of the session identifier, not the raw identifier. No internet service can guarantee absolute security, but reasonable safeguards are used to protect information.</p>
+        <p>Instagram App credentials and the session-encryption secret are stored as protected server-side environment variables. The Instagram user access token is encrypted with AES-256-GCM and stored in the app's server-side Postgres database. The browser receives only a random opaque session cookie; it does not contain an access token. The cookie is HttpOnly, Secure, and SameSite=Lax. The database stores a hash of the session identifier, not the raw identifier. No internet service can guarantee absolute security, but reasonable safeguards are used to protect information.</p>
 
         <h2>5. Sharing</h2>
         <p>The app does not sell personal information. Information may be processed by service providers needed to host and operate the app, including Vercel and the configured Postgres provider, or disclosed where required by law. Meta processes information under its own terms and privacy policies.</p>
 
         <h2>6. Retention and deletion</h2>
-        <p>Connection sessions expire after 30 days or earlier when the token expiry reported by Meta is reached. Disconnecting removes the app's stored session and attempts to revoke the app's Meta permission. You can also revoke access in your Meta/Facebook account settings. To request deletion of other information held by the app, email <a href="mailto:stuntbums@gmail.com">stuntbums@gmail.com</a> with the subject “Solanki AI Growth – Data Deletion”.</p>
+        <p>Connection sessions expire after 30 days or earlier when the token expiry reported by Meta is reached. Disconnecting removes the app's stored session and clears the browser cookie. You can also revoke the app's access from Instagram's Apps and Websites settings. To request deletion of other information held by the app, email <a href="mailto:stuntbums@gmail.com">stuntbums@gmail.com</a> with the subject “Solanki AI Growth – Data Deletion”.</p>
 
         <h2>7. Your choices</h2>
-        <p>You can choose whether to connect your Instagram account and which permissions to authorize. You can disconnect the account from the app or revoke access through Meta.</p>
+        <p>You can choose whether to connect your Instagram account and which permissions to authorize. You can disconnect the account from the app or revoke access from Instagram's Apps and Websites settings.</p>
 
         <h2>8. Contact</h2>
         <p>For privacy questions or data deletion requests, contact Rahul Solanki at <a href="mailto:stuntbums@gmail.com">stuntbums@gmail.com</a>.</p>
