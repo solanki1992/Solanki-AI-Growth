@@ -10,6 +10,7 @@ export type InstagramSession = {
   pageId: string;
   pageName: string;
   pageAccessToken: string;
+  userAccessToken: string;
   instagramUserId: string;
   instagramUsername: string | null;
   connectedAt: string;
@@ -66,7 +67,7 @@ export function sessionCookieMaxAge() {
 
 export async function createInstagramSession(
   payload: InstagramSession,
-  tokenExpiresAt: Date | null,
+  tokenExpiresAt: Date,
 ) {
   const sessionId = randomBytes(32).toString("base64url");
   const sessionHash = hashSessionId(sessionId);
@@ -78,7 +79,7 @@ export async function createInstagramSession(
     INSERT INTO instagram_sessions
       (session_hash, encrypted_payload, token_expires_at, session_expires_at)
     VALUES
-      (${sessionHash}, ${encryptedPayload}, ${tokenExpiresAt?.toISOString() ?? null}, ${sessionExpiresAt.toISOString()})
+      (${sessionHash}, ${encryptedPayload}, ${tokenExpiresAt.toISOString()}, ${sessionExpiresAt.toISOString()})
     ON CONFLICT (session_hash) DO UPDATE SET
       encrypted_payload = EXCLUDED.encrypted_payload,
       token_expires_at = EXCLUDED.token_expires_at,
