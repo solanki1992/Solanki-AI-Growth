@@ -1,60 +1,69 @@
-# Meta OAuth and Vercel setup
+# Meta Instagram API with Unified Login and Vercel setup
 
-## Callback URL
+## Meta configuration
 
-Register this exact URL in the Meta app's Facebook Login / Facebook Login for Business OAuth redirect URI allowlist:
+Use **Instagram API → API setup with Unified login** in the Meta app dashboard.
+
+Create or select a Facebook Login for Business configuration with the Instagram assets and permissions the product needs. The configuration must be marked **Instagram Login Compatible**. Save this redirect URL in the configuration:
 
 `https://solanki-ai-growth.vercel.app/api/instagram/callback`
 
-The app uses Facebook Login with a linked Facebook Page and Instagram Professional account.
+Set its configuration ID as `META_CONFIG_ID`. The ID is not a secret.
+
+The app's login button opens the Meta-hosted Facebook Login for Business dialog using `client_id`, `config_id`, `redirect_uri`, `response_type=code`, `display=popup`, and `prompt=login`.
 
 ## Required Vercel environment variables
 
 Configure these in Vercel → Project → Settings → Environment Variables. Use Production and Preview only where intended.
 
-- `META_APP_ID`: App ID from Meta App Settings → Basic.
-- `META_APP_SECRET`: App Secret from Meta App Settings → Basic. Keep private.
+- `META_APP_ID`: Meta App ID from App Settings → Basic.
+- `META_APP_SECRET`: Meta App Secret from App Settings → Basic. Keep private.
+- `META_CONFIG_ID`: Configuration ID shown under Instagram API → API setup with Unified login.
 - `META_SESSION_SECRET`: unique cryptographically random secret with at least 32 characters. Keep private.
 - `POSTGRES_URL`: Neon pooled Postgres connection string created by the Vercel Neon integration. The code also accepts `DATABASE_URL` as a backwards-compatible alternative.
-- `META_GRAPH_API_VERSION`: optional pinned Graph API version supported by Meta. The current code fallback is `v25.0`.
+- `META_GRAPH_API_VERSION`: optional supported Graph API version. The current fallback is `v27.0`.
 
 Never commit these values or send them in chat or screenshots. Redeploy after changing environment variables.
 
 ## Database provisioning and migration
 
-The app uses Neon Postgres through Vercel Marketplace. Vercel Postgres is no longer offered for new projects; connect a Neon Postgres integration and ensure `POSTGRES_URL` is available to the deployment.
+The app uses Neon Postgres through Vercel Marketplace. Ensure `POSTGRES_URL` is available to the deployment.
 
 Run `db/migrations/001_instagram_sessions.sql` once against the connected database before enabling Instagram login. The migration creates the `instagram_sessions` table.
 
-## Permissions
+## Permissions and assets
 
-The current login route requests:
-- `pages_show_list`
-- `pages_read_engagement`
+The Meta configuration controls the requested permissions and assets. For the current connection flow, it must include:
 - `instagram_basic`
-- `instagram_content_publish`
-- `instagram_manage_comments`
-- `instagram_manage_messages`
-- `instagram_manage_insights`
+- The Instagram professional account that the user intends to connect
 
-Only request permissions that are enabled for the app and needed by the product. Meta may require App Review / Advanced Access before accounts outside app roles can use them.
+Add publishing, comments, messaging, and insights permissions only when those features are implemented and needed. Meta may require App Review / Advanced Access before accounts outside app roles can use them.
+
+## Unified Login flow
+
+1. The browser starts OAuth at Meta's Facebook Login for Business dialog with the configured `config_id`.
+2. Meta redirects to the callback with a short-lived authorization code.
+3. The server exchanges the code at `graph.facebook.com/{version}/oauth/access_token` using the Meta App ID and App Secret.
+4. The server reads `client_business_id` from `/me?fields=client_business_id`.
+5. The server reads shared Instagram professional accounts from `/me/assigned_instagram_accounts?fields=id,username`.
+6. This first version connects exactly one shared Instagram account. If zero or multiple accounts are returned, it asks the user to retry with the intended account selected.
+
+Unified Login does not require the Instagram account to be linked to a Facebook Page. The app uses the Instagram account ID directly with Graph API endpoints.
 
 ## Phase 1 security design
 
 - OAuth state is random, HttpOnly, Secure, SameSite=Lax, and short-lived.
 - The callback validates OAuth state and performs code/token exchanges on the server.
-- The callback refuses to create a session if the long-lived token exchange fails; it never falls back to persisting a short-lived token.
-- A random opaque session ID is placed in the browser cookie. Only its SHA-256 hash is stored in Postgres.
-- The Page access token, user access token, and account metadata are encrypted with AES-256-GCM before being stored in Postgres.
+- The access token, client business ID, configuration ID, and account metadata are encrypted with AES-256-GCM before being stored in Postgres.
+- The browser cookie is an opaque random session ID. Only its SHA-256 hash is stored in Postgres.
 - The browser cookie is HttpOnly, Secure, SameSite=Lax and contains no access token or account details.
 - `GET /api/instagram/session` returns safe account metadata only; it never returns tokens.
-- `POST /api/instagram/disconnect` deletes the server-side session and clears the browser cookie. It also attempts to revoke the Meta permission.
-- Sessions expire after 30 days. When the exchanged user token's reported expiry is reached, the session is invalidated and the user must authorize again.
+- `POST /api/instagram/disconnect` deletes the local server-side session and clears the browser cookie. To revoke the business integration itself, remove it from Meta Business settings.
+- Sessions expire after 30 days. If Meta returns an explicit `expires_in`, the session is also invalidated at that time. Token expiration otherwise follows the Meta configuration selected in the App Dashboard.
 
 ## Operational notes
 
 - The database migration must be applied before OAuth login can complete.
 - Configure a strong random `META_SESSION_SECRET` (32+ characters) before deployment.
 - Keep database credentials and Meta secrets in Vercel environment variables only.
-- Token expiry is tracked conservatively from Meta's token-exchange response. Expired tokens require reauthorization; automatic refresh is intentionally not assumed.
-- This is still a single-account integration. Account switching, multi-user isolation, audit logging, and automated deletion workflows are outside Phase 1.
+- This is still a single-account integration. Account switching, multi-user isolation, audit logging, token refresh automation, and automated deletion workflows are outside Phase 1.
