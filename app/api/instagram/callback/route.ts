@@ -71,8 +71,27 @@ export async function GET(request: NextRequest) {
     const tokenResponse = await fetch(tokenUrl, { cache: "no-store" });
     const tokenData = await tokenResponse.json();
     if (!tokenResponse.ok || typeof tokenData.access_token !== "string") {
+      const metaError = tokenData?.error ?? {};
+      const details = [
+        typeof metaError.type === "string" ? `Type: ${metaError.type}` : null,
+        typeof metaError.code === "number" ? `Code: ${metaError.code}` : null,
+        typeof metaError.error_subcode === "number" ? `Subcode: ${metaError.error_subcode}` : null,
+        typeof metaError.message === "string" ? metaError.message : null,
+        typeof metaError.fbtrace_id === "string" ? `Trace ID: ${metaError.fbtrace_id}` : null,
+      ].filter(Boolean).join(" | ");
+      console.error("Meta OAuth token exchange failed", {
+        status: tokenResponse.status,
+        type: metaError.type,
+        code: metaError.code,
+        error_subcode: metaError.error_subcode,
+        message: metaError.message,
+        fbtrace_id: metaError.fbtrace_id,
+      });
+      const escapedDetails = details.replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      })[char] ?? char);
       return safePage(
-        "<h1>Meta token exchange failed</h1><p>Check the Meta App ID, App Secret, Unified Login configuration, and redirect URL.</p>",
+        `<h1>Meta token exchange failed</h1><p>${escapedDetails || "Meta returned no diagnostic details."}</p><p>Return to the dashboard and start a fresh login attempt.</p>`,
         400,
       );
     }
