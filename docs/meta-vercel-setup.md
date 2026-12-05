@@ -6,18 +6,25 @@ Register this exact URL in the Meta app's Facebook Login / Facebook Login for Bu
 
 `https://solanki-ai-growth.vercel.app/api/instagram/callback`
 
-The app uses the Facebook Login path for the Instagram API with Facebook Login (the Meta dashboard's Unified Login setup), because this configuration uses a linked Facebook Page.
+The app uses Facebook Login with a linked Facebook Page and Instagram Professional account.
 
-## Vercel environment variables
+## Required Vercel environment variables
 
-In Vercel → Project → Settings → Environment Variables, add these values for Production (and Preview only if you intend to test there):
+Configure these in Vercel → Project → Settings → Environment Variables. Use Production and Preview only where intended.
 
 - `META_APP_ID`: App ID from Meta App Settings → Basic.
 - `META_APP_SECRET`: App Secret from Meta App Settings → Basic. Keep private.
-- `META_SESSION_SECRET`: a unique random secret of at least 32 characters, generated and stored privately.
-- `META_GRAPH_API_VERSION`: optional; set to a currently supported Graph API version after checking Meta's changelog. The code fallback is `v25.0`.
+- `META_SESSION_SECRET`: unique cryptographically random secret with at least 32 characters. Keep private.
+- `DATABASE_URL`: pooled Postgres connection string from the Neon integration.
+- `META_GRAPH_API_VERSION`: optional pinned Graph API version supported by Meta. The current code fallback is `v25.0`.
 
-Redeploy after adding or changing environment variables.
+Never commit these values or send them in chat or screenshots. Redeploy after changing environment variables.
+
+## Database provisioning and migration
+
+The app uses Neon Postgres through Vercel Marketplace. Vercel Postgres is no longer offered for new projects; connect a Neon Postgres integration and ensure `DATABASE_URL` is available to the deployment.
+
+Run `db/migrations/001_instagram_sessions.sql` once against the connected database before enabling Instagram login. The migration creates the `instagram_sessions` table.
 
 ## Permissions
 
@@ -32,10 +39,22 @@ The current login route requests:
 
 Only request permissions that are enabled for the app and needed by the product. Meta may require App Review / Advanced Access before accounts outside app roles can use them.
 
-## Security notes
+## Phase 1 security design
 
-- Never commit app secrets or access tokens to GitHub.
-- Never send secrets or tokens in chat or screenshots.
-- The callback validates OAuth state, exchanges the code server-side, and encrypts the selected Page token in an HttpOnly, Secure cookie.
-- The current callback intentionally refuses to choose an account if zero or multiple linked professional Instagram accounts are returned.
-- This is an initial single-account integration; add persistent token storage, token refresh, account switching, disconnect, and data deletion flows before production use with other users.
+- OAuth state is random, HttpOnly, Secure, SameSite=Lax, and short-lived.
+- The callback validates OAuth state and performs code/token exchanges on the server.
+- The callback refuses to create a session if the long-lived token exchange fails; it never falls back to persisting a short-lived token.
+- A random opaque session ID is placed in the browser cookie. Only its SHA-256 hash is stored in Postgres.
+- The Page access token and account metadata are encrypted with AES-256-GCM before being stored in Postgres.
+- The browser cookie is HttpOnly, Secure, SameSite=Lax and contains no access token or account details.
+- `GET /api/instagram/session` returns safe account metadata only; it never returns tokens.
+- `POST /api/instagram/disconnect` deletes the server-side session and clears the browser cookie. It also attempts to revoke the Meta permission.
+- Sessions expire after 30 days. When the exchanged user token's reported expiry is reached, the session is invalidated and the user must authorize again.
+
+## Operational notes
+
+- The database migration must be applied before OAuth login can complete.
+- Configure a strong random `META_SESSION_SECRET` (32+ characters) before deployment.
+- Keep database credentials and Meta secrets in Vercel environment variables only.
+- Token expiry is tracked conservatively from Meta's token-exchange response. Expired tokens require reauthorization; automatic refresh is intentionally not assumed.
+- This is still a single-account integration. Account switching, multi-user isolation, audit logging, and automated deletion workflows are outside Phase 1.
