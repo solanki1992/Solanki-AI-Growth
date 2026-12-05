@@ -47,7 +47,7 @@ export async function GET() {
     const profileResult = await graphGet(
       session.instagramUserId,
       session.accessToken,
-      "id,username,account_type,media_count",
+      "id,username,media_count",
     );
     if (!profileResult.ok) {
       return NextResponse.json({
@@ -68,7 +68,7 @@ export async function GET() {
       profile: {
         id: profileResult.data.id,
         username: profileResult.data.username ?? session.instagramUsername,
-        accountType: profileResult.data.account_type ?? null,
+        accountType: null,
         mediaCount: typeof profileResult.data.media_count === "number"
           ? profileResult.data.media_count
           : null,
