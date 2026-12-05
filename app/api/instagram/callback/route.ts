@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
 
     const longResponse = await fetch(longUrl, { cache: "no-store" });
     const longData = await longResponse.json();
-    if (!longResponse.ok || typeof longData.access_token !== "string") {
+    if (!longResponse.ok || typeof longData.access_token !== "string" || typeof longData.expires_in !== "number" || longData.expires_in <= 0) {
       // Do not silently persist a short-lived token as a fallback.
       return safePage(
         "<h1>Long-lived token exchange failed</h1><p>No session was created. Please retry the connection and check the Meta app configuration.</p>",
@@ -125,16 +125,14 @@ export async function GET(request: NextRequest) {
     }
 
     const page = connected[0];
-    const tokenExpiresAt =
-      typeof longData.expires_in === "number" && longData.expires_in > 0
-        ? new Date(Date.now() + longData.expires_in * 1000)
-        : null;
+    const tokenExpiresAt = new Date(Date.now() + longData.expires_in * 1000);
 
     const sessionId = await createInstagramSession(
       {
         pageId: String(page.id),
         pageName: String(page.name),
         pageAccessToken: String(page.access_token),
+        userAccessToken: String(longData.access_token),
         instagramUserId: String(page.instagram_business_account.id),
         instagramUsername:
           typeof page.instagram_business_account.username === "string"
