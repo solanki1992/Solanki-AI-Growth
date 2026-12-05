@@ -1,34 +1,29 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 
-const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v25.0";
-const REDIRECT_URI = "https://solanki-ai-growth.vercel.app/api/instagram/callback";
-
-export async function GET() {
+export async function GET(request: Request) {
   const appId = process.env.META_APP_ID;
-  if (!appId) {
+  const configId = process.env.META_CONFIG_ID;
+
+  if (!appId || !configId) {
     return NextResponse.json(
-      { error: "META_APP_ID is not configured in Vercel." },
+      { error: "META_APP_ID and META_CONFIG_ID must be configured in Vercel." },
       { status: 503 },
-      );
+    );
   }
 
   const state = randomBytes(32).toString("hex");
-  const scopes = [
-    "pages_show_list",
-    "pages_read_engagement",
-    "instagram_basic",
-    "instagram_content_publish",
-    "instagram_manage_comments",
-    "instagram_manage_messages",
-    "instagram_manage_insights",
-  ].join(",");
-
-  const url = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`);
+  const url = new URL("https://www.facebook.com/dialog/oauth");
   url.searchParams.set("client_id", appId);
-  url.searchParams.set("redirect_uri", REDIRECT_URI);
+  url.searchParams.set("config_id", configId);
+  // Keep the OAuth state cookie and callback on the same host. This supports
+  // Vercel Preview deployments as well as the production domain.
+  const redirectUri = new URL("/api/instagram/callback", request.url).toString();
+  url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", scopes);
+  url.searchParams.set("override_default_response_type", "true");
+  url.searchParams.set("display", "popup");
+  url.searchParams.set("prompt", "login");
   url.searchParams.set("state", state);
 
   const response = NextResponse.redirect(url);

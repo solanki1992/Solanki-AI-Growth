@@ -19,8 +19,6 @@ export async function GET() {
       {
         connected: true,
         account: {
-          pageId: session.pageId,
-          pageName: session.pageName,
           instagramUserId: session.instagramUserId,
           instagramUsername: session.instagramUsername,
           connectedAt: session.connectedAt,
