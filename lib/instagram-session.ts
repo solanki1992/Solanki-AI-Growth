@@ -7,20 +7,15 @@ import {
 } from "node:crypto";
 
 export type InstagramSession = {
-  pageId: string;
-  pageName: string;
-  pageAccessToken: string;
-  userAccessToken: string;
   instagramUserId: string;
-  instagramUsername: string | null;
+  instagramUsername: string;
+  instagramAccessToken: string;
   connectedAt: string;
 };
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 function database() {
-  // Vercel's Neon integration creates POSTGRES_URL by default.
-  // Keep DATABASE_URL as a backwards-compatible override.
   const url = process.env.POSTGRES_URL || process.env.DATABASE_URL;
   if (!url) {
     throw new Error("POSTGRES_URL (or DATABASE_URL) is not configured.");
