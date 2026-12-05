@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const cookieStore = await cookies();
-    const session = await getInstagramSession(cookieStore.get("ig_session_v2")?.value);
+    const session = await getInstagramSession(cookieStore.get("ig_session")?.value);
     if (!session) {
       return NextResponse.json(
         { connected: false },
