@@ -5,7 +5,7 @@ import {
   sessionCookieMaxAge,
 } from "@/lib/instagram-session";
 
-const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v25.0";
+const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v27.0";
 const REDIRECT_URI = "https://solanki-ai-growth.vercel.app/api/instagram/callback";
 
 function safePage(html: string, status = 200) {
@@ -48,96 +48,93 @@ export async function GET(request: NextRequest) {
 
   const appId = process.env.META_APP_ID;
   const appSecret = process.env.META_APP_SECRET;
+  const configId = process.env.META_CONFIG_ID;
   const sessionSecret = process.env.META_SESSION_SECRET;
-  if (!appId || !appSecret || !sessionSecret || sessionSecret.length < 32) {
+  if (!appId || !appSecret || !configId || !sessionSecret || sessionSecret.length < 32) {
     return safePage(
-      "<h1>Setup incomplete</h1><p>The app owner must configure Meta credentials, a 32-character session secret, and the database in Vercel.</p>",
+      "<h1>Setup incomplete</h1><p>The app owner must configure Meta App ID, App Secret, Login Configuration ID, a 32-character session secret, and the database in Vercel.</p>",
       503,
     );
   }
 
   try {
+    // Unified Login returns a Business Integration System User Access Token.
+    // The code exchange is server-to-server; never expose the app secret.
     const tokenUrl = new URL(
       `https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`,
     );
     tokenUrl.searchParams.set("client_id", appId);
     tokenUrl.searchParams.set("client_secret", appSecret);
-    tokenUrl.searchParams.set("redirect_uri", REDIRECT_URI);
     tokenUrl.searchParams.set("code", code);
 
     const tokenResponse = await fetch(tokenUrl, { cache: "no-store" });
     const tokenData = await tokenResponse.json();
     if (!tokenResponse.ok || typeof tokenData.access_token !== "string") {
       return safePage(
-        "<h1>Meta token exchange failed</h1><p>Check the Meta App ID, App Secret, redirect URI, and requested permissions.</p>",
+        "<h1>Meta token exchange failed</h1><p>Check the Meta App ID, App Secret, Unified Login configuration, and redirect URL.</p>",
         400,
       );
     }
 
-    const longUrl = new URL(
-      `https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`,
-    );
-    longUrl.searchParams.set("grant_type", "fb_exchange_token");
-    longUrl.searchParams.set("client_id", appId);
-    longUrl.searchParams.set("client_secret", appSecret);
-    longUrl.searchParams.set("fb_exchange_token", tokenData.access_token);
+    const accessToken = tokenData.access_token as string;
+    const tokenExpiresAt =
+      typeof tokenData.expires_in === "number" && tokenData.expires_in > 0
+        ? new Date(Date.now() + tokenData.expires_in * 1000)
+        : null;
 
-    const longResponse = await fetch(longUrl, { cache: "no-store" });
-    const longData = await longResponse.json();
-    if (!longResponse.ok || typeof longData.access_token !== "string" || typeof longData.expires_in !== "number" || longData.expires_in <= 0) {
-      // Do not silently persist a short-lived token as a fallback.
+    const businessUrl = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/me`);
+    businessUrl.searchParams.set("fields", "client_business_id");
+    businessUrl.searchParams.set("access_token", accessToken);
+    const businessResponse = await fetch(businessUrl, { cache: "no-store" });
+    const businessData = await businessResponse.json();
+    if (
+      !businessResponse.ok ||
+      typeof businessData.client_business_id !== "string"
+    ) {
       return safePage(
-        "<h1>Long-lived token exchange failed</h1><p>No session was created. Please retry the connection and check the Meta app configuration.</p>",
+        "<h1>Business portfolio could not be identified</h1><p>In Meta's login window, select the business portfolio that owns your Instagram professional account and try again.</p>",
         400,
       );
     }
 
-    const pagesUrl = new URL(
-      `https://graph.facebook.com/${GRAPH_VERSION}/me/accounts`,
+    const accountsUrl = new URL(
+      `https://graph.facebook.com/${GRAPH_VERSION}/me/assigned_instagram_accounts`,
     );
-    pagesUrl.searchParams.set(
-      "fields",
-      "id,name,access_token,instagram_business_account{id,username}",
-    );
-    pagesUrl.searchParams.set("access_token", longData.access_token);
-
-    const pagesResponse = await fetch(pagesUrl, { cache: "no-store" });
-    const pagesData = await pagesResponse.json();
-    if (!pagesResponse.ok || !Array.isArray(pagesData.data)) {
+    accountsUrl.searchParams.set("fields", "id,username");
+    accountsUrl.searchParams.set("access_token", accessToken);
+    const accountsResponse = await fetch(accountsUrl, { cache: "no-store" });
+    const accountsData = await accountsResponse.json();
+    if (!accountsResponse.ok || !Array.isArray(accountsData.data)) {
       return safePage(
-        "<h1>Could not read Facebook Pages</h1><p>Confirm pages_show_list and pages_read_engagement access, and that the Facebook profile manages the linked Page.</p>",
+        "<h1>Could not read shared Instagram accounts</h1><p>Check that the Unified Login configuration includes instagram_basic and that you shared your Instagram professional account.</p>",
         400,
       );
     }
 
-    const connected = pagesData.data.filter(
-      (page: any) =>
-        page.instagram_business_account?.id && page.access_token,
+    const accounts = accountsData.data.filter(
+      (account: any) =>
+        typeof account.id === "string" &&
+        (typeof account.username === "string" || account.username == null),
     );
 
-    if (connected.length !== 1) {
+    if (accounts.length !== 1) {
       return safePage(
-        connected.length === 0
-          ? "<h1>No linked Instagram professional account found</h1><p>Link your Instagram Creator or Business account to a Facebook Page managed by this Facebook profile.</p>"
-          : "<h1>More than one Instagram account found</h1><p>For safety, no account was selected. An account picker is required before connecting multiple accounts.</p>",
+        accounts.length === 0
+          ? "<h1>No Instagram account was shared</h1><p>Repeat login and select your Instagram professional account in the business asset selection step.</p>"
+          : "<h1>Multiple Instagram accounts were shared</h1><p>This first version connects one account at a time. Adjust the Meta configuration to share only the account you want to connect.</p>",
         400,
       );
     }
 
-    const page = connected[0];
-    const tokenExpiresAt = new Date(Date.now() + longData.expires_in * 1000);
-
+    const account = accounts[0];
     const sessionId = await createInstagramSession(
       {
-        pageId: String(page.id),
-        pageName: String(page.name),
-        pageAccessToken: String(page.access_token),
-        userAccessToken: String(longData.access_token),
-        instagramUserId: String(page.instagram_business_account.id),
+        clientBusinessId: String(businessData.client_business_id),
+        configId,
+        accessToken,
+        instagramUserId: String(account.id),
         instagramUsername:
-          typeof page.instagram_business_account.username === "string"
-            ? page.instagram_business_account.username
-            : null,
+          typeof account.username === "string" ? account.username : null,
         connectedAt: new Date().toISOString(),
       },
       tokenExpiresAt,
