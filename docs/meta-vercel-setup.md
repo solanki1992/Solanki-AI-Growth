@@ -45,7 +45,7 @@ Only request permissions that are enabled for the app and needed by the product.
 - The callback validates OAuth state and performs code/token exchanges on the server.
 - The callback refuses to create a session if the long-lived token exchange fails; it never falls back to persisting a short-lived token.
 - A random opaque session ID is placed in the browser cookie. Only its SHA-256 hash is stored in Postgres.
-- The Page access token and account metadata are encrypted with AES-256-GCM before being stored in Postgres.
+- The Page access token, user access token, and account metadata are encrypted with AES-256-GCM before being stored in Postgres.
 - The browser cookie is HttpOnly, Secure, SameSite=Lax and contains no access token or account details.
 - `GET /api/instagram/session` returns safe account metadata only; it never returns tokens.
 - `POST /api/instagram/disconnect` deletes the server-side session and clears the browser cookie. It also attempts to revoke the Meta permission.
