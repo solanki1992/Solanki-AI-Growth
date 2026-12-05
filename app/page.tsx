@@ -1,3 +1,5 @@
+import InstagramConnection from "@/components/instagram-connection";
+
 const features = [
   { title: "Content Studio", description: "Plan original Reels, hooks, scripts, captions, and relevant hashtags." },
   { title: "Publishing", description: "Prepare posts for publishing through Meta's official Instagram API." },
@@ -14,9 +16,9 @@ export default function Home() {
         <p>Your workspace for consistent, authentic Instagram content and performance learning.</p>
       </header>
       <section className="card" style={{ marginBottom: 16 }}>
-        <h2>Connect Instagram</h2>
-        <p>Authorize the Instagram professional account you manage through Meta. The connection is not active until Meta credentials and permissions are configured.</p>
-        <a href="/api/instagram/login" style={{ display: "inline-block", background: "#166534", color: "white", padding: "12px 18px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>Continue with Facebook</a>
+        <h2>Instagram connection</h2>
+        <p>Connect or disconnect the Instagram professional account you manage through Meta.</p>
+        <InstagramConnection />
       </section>
       <section className="grid">
         {features.map((feature) => (
@@ -27,7 +29,7 @@ export default function Home() {
         ))}
       </section>
       <footer>
-        Dashboard is deployed. Meta OAuth credentials, account authorization, and publishing permissions are still required.
+        Instagram access requires Meta credentials, the database migration, and the permissions configured in the Meta app.
       </footer>
     </main>
   );
