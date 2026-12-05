@@ -9,7 +9,7 @@ const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v25.0";
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) {
+  if (!origin || origin !== request.nextUrl.origin) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
 
