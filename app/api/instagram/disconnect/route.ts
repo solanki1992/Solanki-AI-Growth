@@ -18,11 +18,11 @@ export async function POST(request: NextRequest) {
 
   try {
     const session = await getInstagramSession(sessionId);
-    if (session?.pageAccessToken) {
+    if (session?.userAccessToken) {
       const revokeUrl = new URL(
         `https://graph.facebook.com/${GRAPH_VERSION}/me/permissions`,
       );
-      revokeUrl.searchParams.set("access_token", session.pageAccessToken);
+      revokeUrl.searchParams.set("access_token", session.userAccessToken);
       try {
         await fetch(revokeUrl, { method: "DELETE", cache: "no-store" });
       } catch {
