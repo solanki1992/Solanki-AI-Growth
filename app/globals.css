@@ -10,3 +10,50 @@ p { line-height: 1.6; color: #5b6578; }
 .card h2 { margin: 0 0 8px; font-size: 18px; }
 .tag { display: inline-block; padding: 6px 10px; border-radius: 999px; background: #e9f8ef; color: #167443; font-size: 12px; font-weight: 700; }
 footer { margin-top: 28px; font-size: 13px; color: #7a8495; }
+
+
+/* Growth Studio */
+.studio { margin: 18px 0; }
+.studio-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; flex-wrap:wrap; }
+.studio-heading h2 { margin:12px 0 4px; font-size:25px; }
+.studio-heading p { margin:0; }
+.studio-account { background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; border-radius:999px; padding:9px 13px; font-size:13px; font-weight:700; }
+.studio-tabs { display:flex; gap:8px; border-bottom:1px solid #e5eaf1; margin:22px 0; overflow-x:auto; }
+.studio-tabs button { border:0; background:transparent; padding:12px 14px; color:#64748b; font-weight:700; cursor:pointer; white-space:nowrap; border-bottom:3px solid transparent; }
+.studio-tabs button.active { color:#166534; border-bottom-color:#16a34a; }
+.studio-layout { display:grid; grid-template-columns:minmax(230px,.8fr) minmax(0,1.4fr); gap:22px; align-items:start; }
+.studio-form { display:grid; gap:14px; }
+.studio-form label,.planner-inline label { display:grid; gap:7px; color:#334155; font-size:13px; font-weight:700; }
+.studio-form textarea,.studio-form select,.planner-inline input { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:11px; font:inherit; color:#172033; background:white; }
+.studio-two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.primary-button { background:#166534; color:white; border:0; border-radius:9px; padding:12px 16px; font-weight:700; cursor:pointer; }
+.primary-button:disabled { opacity:.45; cursor:not-allowed; }
+.subtle-button { background:white; border:1px solid #cbd5e1; color:#334155; border-radius:8px; padding:8px 11px; cursor:pointer; }
+.studio-output { background:#f8fafc; border:1px solid #e5eaf1; border-radius:13px; padding:16px; min-width:0; }
+.output-top { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.output-top h3 { margin:8px 0 0; }
+.output-block { background:white; border:1px solid #e5eaf1; border-radius:10px; padding:13px; margin-top:11px; }
+.output-label { color:#64748b; font-size:10px; letter-spacing:.09em; font-weight:800; }
+.output-block p { margin:8px 0; color:#334155; }
+.output-block pre { white-space:pre-wrap; font:13px/1.6 Arial,sans-serif; color:#334155; }
+.hook-text { font-size:17px; font-weight:700; color:#172033!important; }
+.text-button { border:0; background:transparent; padding:4px 0; color:#166534; font-size:12px; font-weight:700; cursor:pointer; }
+.preserve { white-space:pre-wrap; }
+.hashtags { color:#166534!important; }
+.planner-inline { display:flex; align-items:end; gap:12px; margin-top:14px; flex-wrap:wrap; }
+.planner-inline label { min-width:160px; }
+.planner-summary { display:flex; gap:12px; align-items:stretch; flex-wrap:wrap; margin-bottom:18px; }
+.planner-summary div,.metric { background:#f8fafc; border:1px solid #e5eaf1; border-radius:10px; padding:14px; min-width:115px; display:grid; gap:3px; }
+.planner-summary strong,.metric strong { font-size:24px; color:#172033; }
+.planner-summary span,.metric span { font-size:12px; color:#64748b; }
+.planner-summary p { flex:1; min-width:200px; font-size:13px; }
+.empty-state { text-align:center; border:1px dashed #cbd5e1; border-radius:12px; padding:28px; }
+.empty-state h3 { margin-top:0; }
+.draft-list { display:grid; gap:10px; }
+.draft-card { display:flex; justify-content:space-between; gap:14px; border:1px solid #e5eaf1; border-radius:11px; padding:14px; background:white; }
+.draft-card h3 { margin:9px 0 4px; font-size:16px; }
+.draft-card p { margin:5px 0; font-size:13px; }
+.insights-view .muted,.muted { color:#64748b; font-size:13px; }
+.small { font-size:11px!important; }
+.metric-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:16px 0; }
+@media(max-width:700px) { .studio-layout { grid-template-columns:1fr; } .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .studio-two { grid-template-columns:1fr 1fr; } }
