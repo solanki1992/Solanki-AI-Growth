@@ -15,14 +15,14 @@ Configure these in Vercel → Project → Settings → Environment Variables. Us
 - `META_APP_ID`: App ID from Meta App Settings → Basic.
 - `META_APP_SECRET`: App Secret from Meta App Settings → Basic. Keep private.
 - `META_SESSION_SECRET`: unique cryptographically random secret with at least 32 characters. Keep private.
-- `DATABASE_URL`: pooled Postgres connection string from the Neon integration.
+- `POSTGRES_URL`: Neon pooled Postgres connection string created by the Vercel Neon integration. The code also accepts `DATABASE_URL` as a backwards-compatible alternative.
 - `META_GRAPH_API_VERSION`: optional pinned Graph API version supported by Meta. The current code fallback is `v25.0`.
 
 Never commit these values or send them in chat or screenshots. Redeploy after changing environment variables.
 
 ## Database provisioning and migration
 
-The app uses Neon Postgres through Vercel Marketplace. Vercel Postgres is no longer offered for new projects; connect a Neon Postgres integration and ensure `DATABASE_URL` is available to the deployment.
+The app uses Neon Postgres through Vercel Marketplace. Vercel Postgres is no longer offered for new projects; connect a Neon Postgres integration and ensure `POSTGRES_URL` is available to the deployment.
 
 Run `db/migrations/001_instagram_sessions.sql` once against the connected database before enabling Instagram login. The migration creates the `instagram_sessions` table.
 
