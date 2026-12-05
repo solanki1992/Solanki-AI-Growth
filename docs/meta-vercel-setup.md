@@ -4,9 +4,15 @@
 
 Use **Instagram API → API setup with Unified login** in the Meta app dashboard.
 
-Create or select a Facebook Login for Business configuration with the Instagram assets and permissions the product needs. The configuration must be marked **Instagram Login Compatible**. Save this redirect URL in the configuration:
+Create or select a Facebook Login for Business configuration with the Instagram assets and permissions the product needs. The configuration must be marked **Instagram Login Compatible**. Register the callback URLs for every environment you will test. Production:
 
 `https://solanki-ai-growth.vercel.app/api/instagram/callback`
+
+Vercel Preview branch alias (use the current stable branch domain shown in Vercel → Deployments → deployment details):
+
+`https://solanki-ai-growth-git-feature-instagram-logi-a72a5e-solanki1992.vercel.app/api/instagram/callback`
+
+The login route builds the redirect URI from the exact host serving the dashboard so the OAuth state cookie and callback stay on the same domain. The callback also sends that same URI during the authorization-code exchange. If Vercel changes the branch alias, update the registered Meta redirect URI to match.
 
 Set its configuration ID as `META_CONFIG_ID`. The ID is not a secret.
 
