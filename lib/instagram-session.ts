@@ -19,8 +19,12 @@ export type InstagramSession = {
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 function database() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not configured.");
+  // Vercel's Neon integration creates POSTGRES_URL by default.
+  // Keep DATABASE_URL as a backwards-compatible override.
+  const url = process.env.POSTGRES_URL || process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error("POSTGRES_URL (or DATABASE_URL) is not configured.");
+  }
   return neon(url);
 }
 
