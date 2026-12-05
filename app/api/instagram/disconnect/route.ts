@@ -1,11 +1,6 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import {
-  deleteInstagramSession,
-  getInstagramSession,
-} from "@/lib/instagram-session";
-
-const GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v25.0";
+import { deleteInstagramSession } from "@/lib/instagram-session";
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -17,18 +12,8 @@ export async function POST(request: NextRequest) {
   const sessionId = cookieStore.get("ig_session")?.value;
 
   try {
-    const session = await getInstagramSession(sessionId);
-    if (session?.userAccessToken) {
-      const revokeUrl = new URL(
-        `https://graph.facebook.com/${GRAPH_VERSION}/me/permissions`,
-      );
-      revokeUrl.searchParams.set("access_token", session.userAccessToken);
-      try {
-        await fetch(revokeUrl, { method: "DELETE", cache: "no-store" });
-      } catch {
-        // Local disconnect must still complete if Meta is temporarily unavailable.
-      }
-    }
+    // Unified Login uses a Business Integration System User Access Token.
+    // Disconnect locally; users can revoke the business integration in Meta Business settings.
     await deleteInstagramSession(sessionId);
   } catch {
     return NextResponse.json(
