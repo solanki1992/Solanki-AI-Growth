@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   }
 
   const cookieStore = await cookies();
-  const sessionId = cookieStore.get("ig_session")?.value;
+  const sessionId = cookieStore.get("ig_session_v2")?.value;
 
   try {
     // Remove the local encrypted token/session. Users can also revoke app access
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     { disconnected: true },
     { headers: { "cache-control": "no-store" } },
   );
-  response.cookies.set("ig_session", "", {
+  response.cookies.set("ig_session_v2", "", {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
